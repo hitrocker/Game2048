@@ -25,6 +25,9 @@ data class SavedGame(
     val hasWon: Boolean,
     val continueAfterWin: Boolean,
     val moveCount: Int,
+    // Undos already spent in this game. Persisted so closing and reopening the app can't reset the
+    // per-game undo allowance.
+    val undosUsed: Int,
     val rows: Int,
     val cols: Int
 ) {
@@ -72,6 +75,7 @@ class PreferencesManager(private val context: Context) {
     private fun savedHasWonKey(size: GridSize) = booleanPreferencesKey("has_won_${size.label}")
     private fun savedContinueKey(size: GridSize) = booleanPreferencesKey("continue_after_win_${size.label}")
     private fun savedMoveCountKey(size: GridSize) = intPreferencesKey("move_count_${size.label}")
+    private fun savedUndosUsedKey(size: GridSize) = intPreferencesKey("undos_used_${size.label}")
 
     /**
      * Emits the persisted best score for [size], defaulting to 0. The default size additionally
@@ -207,6 +211,7 @@ class PreferencesManager(private val context: Context) {
             hasWon = preferences[savedHasWonKey(size)] ?: false,
             continueAfterWin = preferences[savedContinueKey(size)] ?: false,
             moveCount = preferences[savedMoveCountKey(size)] ?: 0,
+            undosUsed = preferences[savedUndosUsedKey(size)] ?: 0,
             rows = size.rows,
             cols = size.cols
         )
@@ -220,7 +225,8 @@ class PreferencesManager(private val context: Context) {
         score: Int,
         hasWon: Boolean,
         continueAfterWin: Boolean,
-        moveCount: Int
+        moveCount: Int,
+        undosUsed: Int
     ) {
         context.dataStore.edit { preferences ->
             preferences[boardKey(size)] = encode(grid)
@@ -228,6 +234,7 @@ class PreferencesManager(private val context: Context) {
             preferences[savedHasWonKey(size)] = hasWon
             preferences[savedContinueKey(size)] = continueAfterWin
             preferences[savedMoveCountKey(size)] = moveCount
+            preferences[savedUndosUsedKey(size)] = undosUsed
         }
     }
 

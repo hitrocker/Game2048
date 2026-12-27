@@ -12,6 +12,7 @@
     <string name="settings_label">Settings</string>
     <string name="home_label">Home</string>
     <string name="undo_label">Undo</string>
+    <string name="undo_remaining_description">Undo, %1$d left this game</string>
     <string name="new_game_confirm_title">New Game?</string>
     <string name="new_game_confirm_message">Start a new game? Your current progress will be lost.</string>
     <string name="cancel_button">Cancel</string>

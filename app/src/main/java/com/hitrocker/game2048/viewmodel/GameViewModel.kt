@@ -51,9 +51,16 @@ data class GameUiState(
     val cols: Int = GridSize.default.cols,
     // Tile value that wins on the current board (varies by size).
     val winTarget: Int = GridSize.default.winTarget,
-    // True when the last move can be undone (one level, cleared after undoing or a new game).
-    val canUndo: Boolean = false
+    // True when the last move can be undone: there is a move to revert (one level, cleared after
+    // undoing or a new game) and the game still has undos left.
+    val canUndo: Boolean = false,
+    // Undos left in this game. Capped per game so undo can't be used to re-roll every spawn and
+    // inflate leaderboard scores.
+    val undosRemaining: Int = MAX_UNDOS_PER_GAME
 )
+
+/** How many moves a player may undo in a single game. */
+const val MAX_UNDOS_PER_GAME = 3
 
 /**
  * Coordinates [GameEngine] (game rules) and [PreferencesManager] (persistence) and exposes a
@@ -159,7 +166,8 @@ class GameViewModel(
                 continuePlayingAfterWin = savedGame.continueAfterWin,
                 isGameOver = GameEngine.isGameOver(board),
                 moveCount = savedGame.moveCount,
-                canUndo = false
+                canUndo = false,
+                undosRemaining = (MAX_UNDOS_PER_GAME - savedGame.undosUsed).coerceAtLeast(0)
             )
         }
     }
@@ -181,7 +189,8 @@ class GameViewModel(
                 hasWon = false,
                 continuePlayingAfterWin = false,
                 moveCount = 0,
-                canUndo = false
+                canUndo = false,
+                undosRemaining = MAX_UNDOS_PER_GAME
             )
         }
         viewModelScope.launch { preferencesManager.setSelectedSize(size) }
@@ -239,7 +248,7 @@ class GameViewModel(
                 hasWon = hasWon,
                 isGameOver = isGameOver,
                 moveCount = current.moveCount + 1,
-                canUndo = true
+                canUndo = current.undosRemaining > 0
             )
         }
 
@@ -260,12 +269,13 @@ class GameViewModel(
     }
 
     /**
-     * Reverts the most recent move (single level). Restores the exact pre-move board - including
+     * Reverts the most recent move (single level), spending one of the game's limited undos. Restores the exact pre-move board - including
      * discarding that move's random spawn - and clears the game-over state if the undone move was
      * the fatal one. The best score is intentionally not rolled back.
      */
     fun undo() {
         val snapshot = undoSnapshot ?: return
+        if (_uiState.value.undosRemaining <= 0) return
         board = snapshot.board
         undoSnapshot = null
         _uiState.update { current ->
@@ -277,7 +287,8 @@ class GameViewModel(
                 hasWon = snapshot.hasWon,
                 continuePlayingAfterWin = snapshot.continuePlayingAfterWin,
                 isGameOver = false,
-                canUndo = false
+                canUndo = false,
+                undosRemaining = current.undosRemaining - 1
             )
         }
         persistGameState()
@@ -337,7 +348,8 @@ class GameViewModel(
                 score = state.score,
                 hasWon = state.hasWon,
                 continueAfterWin = state.continuePlayingAfterWin,
-                moveCount = state.moveCount
+                moveCount = state.moveCount,
+                undosUsed = MAX_UNDOS_PER_GAME - state.undosRemaining
             )
         }
     }

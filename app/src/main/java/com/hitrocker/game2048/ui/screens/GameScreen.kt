@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -156,13 +158,26 @@ fun GameScreen(
                     )
                 }
                 IconButton(onClick = viewModel::undo, enabled = uiState.canUndo) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Undo,
-                        contentDescription = stringResource(R.string.undo_label),
-                        tint = MaterialTheme.colorScheme.onBackground.copy(
-                            alpha = if (uiState.canUndo) 1f else 0.3f
+                    // The badge shows how many of the game's limited undos are left.
+                    BadgedBox(
+                        badge = {
+                            Badge(
+                                containerColor = TileTextDark,
+                                contentColor = Color.White
+                            ) { Text(uiState.undosRemaining.toString()) }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Undo,
+                            contentDescription = stringResource(
+                                R.string.undo_remaining_description,
+                                uiState.undosRemaining
+                            ),
+                            tint = MaterialTheme.colorScheme.onBackground.copy(
+                                alpha = if (uiState.canUndo) 1f else 0.3f
+                            )
                         )
-                    )
+                    }
                 }
             }
 

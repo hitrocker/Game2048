@@ -22,20 +22,50 @@ data class LeaderboardEntry(
  */
 class LeaderboardRepository {
 
+    private companion object {
+        /** Longest display name stored; must match the limit in firestore.rules. */
+        const val MAX_NAME_LENGTH = 20
+    }
+
     private val db = FirebaseFirestore.getInstance()
 
     private fun entries(size: GridSize) =
         db.collection("leaderboards").document(size.label).collection("entries")
 
-    /** Upserts the player's best [score] for [size] under their [uid]. */
+    /**
+     * Records [score] as the player's best for [size] under their [uid], but never lowers it.
+     *
+     * Runs in a transaction so a lower local best (a reinstall, a second device, a fresh guest
+     * session) can't overwrite a higher score already on the leaderboard. If the stored score is
+     * already as high, only the display name is refreshed, and only when it changed. The Firestore
+     * security rules (firestore.rules) enforce the same "only goes up" rule on the server.
+     */
     suspend fun submitScore(size: GridSize, uid: String, name: String, score: Int) {
-        entries(size).document(uid).set(
-            mapOf(
-                "name" to name.take(20),
-                "bestScore" to score,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        ).await()
+        val trimmedName = name.take(MAX_NAME_LENGTH)
+        val doc = entries(size).document(uid)
+        db.runTransaction { transaction ->
+            val existing = transaction.get(doc)
+            val storedScore = existing.getLong("bestScore")
+            when {
+                storedScore == null || score > storedScore -> transaction.set(
+                    doc,
+                    mapOf(
+                        "name" to trimmedName,
+                        "bestScore" to score,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                existing.getString("name") != trimmedName -> transaction.update(
+                    doc,
+                    mapOf(
+                        "name" to trimmedName,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                else -> Unit // Stored score is already at least this high and the name matches.
+            }
+            null
+        }.await()
     }
 
     /** Deletes the player's entry for [size] (used when a user deletes their account). */
