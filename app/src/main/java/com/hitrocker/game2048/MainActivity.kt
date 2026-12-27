@@ -51,7 +51,9 @@ import com.hitrocker.game2048.ui.screens.GameScreen
 import com.hitrocker.game2048.ui.screens.HomeScreen
 import com.hitrocker.game2048.ui.screens.LeaderboardScreen
 import com.hitrocker.game2048.ui.theme.DangerRed
+import com.hitrocker.game2048.ui.theme.AppearanceSettings
 import com.hitrocker.game2048.ui.theme.Game2048Theme
+import com.hitrocker.game2048.ui.theme.ThemeMode
 import com.hitrocker.game2048.viewmodel.AuthViewModel
 import com.hitrocker.game2048.viewmodel.AuthViewModelFactory
 import com.hitrocker.game2048.viewmodel.GameViewModel
@@ -128,7 +130,22 @@ class MainActivity : ComponentActivity() {
         // very first game; upgrading to email/Google later is optional.
         lifecycleScope.launch { authManager.ensureSignedIn() }
         setContent {
+            // Appearance choices live in DataStore; collect them here so the theme recomposes as soon
+            // as the player changes them in Settings.
+            val themeMode by preferencesManager.themeModeFlow.collectAsState(initial = null)
+            val highContrastTiles by preferencesManager.highContrastTilesFlow.collectAsState(initial = false)
+            val appearance = AppearanceSettings(
+                themeMode = ThemeMode.fromStored(themeMode),
+                highContrastTiles = highContrastTiles,
+                onThemeModeChange = { mode ->
+                    lifecycleScope.launch { preferencesManager.setThemeMode(mode.storedName) }
+                },
+                onHighContrastTilesChange = { enabled ->
+                    lifecycleScope.launch { preferencesManager.setHighContrastTiles(enabled) }
+                }
+            )
             Game2048App(
+                appearance = appearance,
                 gameViewModel = gameViewModel,
                 homeViewModel = homeViewModel,
                 leaderboardViewModel = leaderboardViewModel,
@@ -159,12 +176,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Game2048App(
+    appearance: AppearanceSettings,
     gameViewModel: GameViewModel,
     homeViewModel: HomeViewModel,
     leaderboardViewModel: LeaderboardViewModel,
     authViewModel: AuthViewModel
 ) {
-    Game2048Theme {
+    Game2048Theme(appearance = appearance) {
         Surface(modifier = Modifier.fillMaxSize()) {
             val navController = rememberNavController()
 

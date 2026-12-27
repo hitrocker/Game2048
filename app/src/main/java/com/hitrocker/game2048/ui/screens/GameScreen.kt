@@ -175,7 +175,8 @@ fun GameScreen(
                     }
                     Badge(
                         containerColor = TileTextDark,
-                        contentColor = Color.White,
+                        // Contrasts with TileTextDark in both themes (light text on brown, dark on cream).
+                        contentColor = MaterialTheme.colorScheme.background,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = (-4).dp, y = 6.dp)
