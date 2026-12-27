@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -157,16 +157,11 @@ fun GameScreen(
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
-                IconButton(onClick = viewModel::undo, enabled = uiState.canUndo) {
-                    // The badge shows how many of the game's limited undos are left.
-                    BadgedBox(
-                        badge = {
-                            Badge(
-                                containerColor = TileTextDark,
-                                contentColor = Color.White
-                            ) { Text(uiState.undosRemaining.toString()) }
-                        }
-                    ) {
+                // The badge shows how many of the game's limited undos are left. It sits beside the
+                // IconButton rather than inside it, because IconButton clips its content to a circle
+                // and would cut the badge off.
+                Box {
+                    IconButton(onClick = viewModel::undo, enabled = uiState.canUndo) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Undo,
                             contentDescription = stringResource(
@@ -178,6 +173,15 @@ fun GameScreen(
                             )
                         )
                     }
+                    Badge(
+                        containerColor = TileTextDark,
+                        // Contrasts with TileTextDark in both themes (light text on brown, dark on cream).
+                        contentColor = MaterialTheme.colorScheme.background,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-4).dp, y = 6.dp)
+                            .clearAndSetSemantics {} // the count is already in the icon's description
+                    ) { Text(uiState.undosRemaining.toString()) }
                 }
             }
 

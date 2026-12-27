@@ -16,7 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hitrocker.game2048.ui.theme.Brown40
+import com.hitrocker.game2048.ui.theme.GameTheme
 import com.hitrocker.game2048.ui.theme.ScoreBoxBackground
 import com.hitrocker.game2048.ui.theme.TileTextDark
 
@@ -42,7 +42,7 @@ fun ScoreCard(label: String, value: Int, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = label,
-            color = Brown40,
+            color = GameTheme.colors.textMuted,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )
