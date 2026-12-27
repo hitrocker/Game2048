@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 // Release signing credentials are read from a gitignored keystore.properties at the project root,
@@ -26,6 +27,9 @@ android {
         versionName = "1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Crash reports are only sent from release builds; see buildTypes below.
+        manifestPlaceholders["crashlyticsEnabled"] = "false"
     }
 
     signingConfigs {
@@ -46,6 +50,9 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // Send crash reports from the build players install (and upload the R8 mapping file
+            // so Crashlytics can show readable stack traces).
+            manifestPlaceholders["crashlyticsEnabled"] = "true"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -107,6 +114,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:32.8.1"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-crashlytics")
     // Lets us await() Play services Tasks inside coroutines.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
