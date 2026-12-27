@@ -269,6 +269,8 @@ private val GoldColor = Color(0xFFD4AF37)
 private val SilverColor = Color(0xFFAEB4BC)
 private val BronzeColor = Color(0xFFC77B3B)
 
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
 private fun medalColor(rank: Int): Color = when (rank) {
     1 -> GoldColor
     2 -> SilverColor

@@ -63,6 +63,8 @@ class PreferencesManager(private val context: Context) {
     private val hapticsEnabledKey = booleanPreferencesKey("haptics_enabled")
     private val showMoveCounterKey = booleanPreferencesKey("show_move_counter")
     private val animationsEnabledKey = booleanPreferencesKey("animations_enabled")
+    private val themeModeKey = stringPreferencesKey("theme_mode")
+    private val highContrastTilesKey = booleanPreferencesKey("high_contrast_tiles")
     private val hasSeenHowToPlayKey = booleanPreferencesKey("has_seen_how_to_play")
 
     // Best score is stored separately for each board size so a high 6x6 score never shadows a 4x4.
@@ -183,6 +185,33 @@ class PreferencesManager(private val context: Context) {
     }
 
     /**
+     * Light/dark appearance as a stored name: "system" (default, follows the device), "light" or
+     * "dark". Kept as a plain string so this class stays free of UI types.
+     */
+    val themeModeFlow: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[themeModeKey] ?: "system"
+    }
+
+    /** Persists the light/dark appearance ("system", "light" or "dark"). */
+    suspend fun setThemeMode(mode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[themeModeKey] = mode
+        }
+    }
+
+    /** Whether tiles use the high-contrast palette (dark numbers on light tiles). Defaults to false. */
+    val highContrastTilesFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[highContrastTilesKey] ?: false
+    }
+
+    /** Persists the high-contrast tiles preference. */
+    suspend fun setHighContrastTiles(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[highContrastTilesKey] = enabled
+        }
+    }
+
+    /**
      * Whether the player has seen the "How to play" guide. Defaults to false so the dialog auto-shows
      * once for brand-new players, then is flipped to true so it never interrupts them again.
      */
@@ -280,6 +309,7 @@ class PreferencesManager(private val context: Context) {
                 preferences.remove(savedHasWonKey(size))
                 preferences.remove(savedContinueKey(size))
                 preferences.remove(savedMoveCountKey(size))
+                preferences.remove(savedUndosUsedKey(size))
             }
             preferences.remove(legacyBestScoreKey)
             preferences.remove(legacyBoardKey)

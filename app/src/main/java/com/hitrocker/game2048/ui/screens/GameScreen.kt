@@ -163,7 +163,7 @@ fun GameScreen(
                         badge = {
                             Badge(
                                 containerColor = TileTextDark,
-                                contentColor = Color.White
+                                contentColor = MaterialTheme.colorScheme.background
                             ) { Text(uiState.undosRemaining.toString()) }
                         }
                     ) {
