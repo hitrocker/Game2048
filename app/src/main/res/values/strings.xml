@@ -28,4 +28,14 @@
     <string name="leaderboard_empty">No scores yet. Be the first!</string>
     <string name="leaderboard_error">Couldn\'t load the leaderboard. Check your connection.</string>
     <string name="retry_button">Retry</string>
+
+    <!-- Sharing a result -->
+    <string name="share_button">Share</string>
+    <string name="share_chooser_title">Share your score</string>
+    <string name="share_text">I scored %1$s on 2048 (%2$s board, best tile %3$d). Can you beat it? %4$s</string>
+    <string name="share_card_score">SCORE</string>
+    <string name="share_card_won">Won</string>
+    <string name="share_card_final">Final board</string>
+    <string name="share_card_summary">%1$s · %2$s · best tile %3$d · %4$d moves</string>
+    <string name="share_card_footer">Can you beat it? Get 2048 on Google Play</string>
 </resources>

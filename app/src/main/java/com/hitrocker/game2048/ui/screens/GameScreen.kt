@@ -23,9 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +41,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -57,7 +62,11 @@ import com.hitrocker.game2048.ui.components.GameBoard
 import com.hitrocker.game2048.ui.components.ScoreCard
 import com.hitrocker.game2048.ui.components.SettingsSheet
 import com.hitrocker.game2048.ui.components.detectSwipeGesture
+import com.hitrocker.game2048.share.ShareResult
+import com.hitrocker.game2048.share.shareResult
+import com.hitrocker.game2048.ui.theme.GameTheme
 import com.hitrocker.game2048.ui.theme.TileTextDark
+import kotlinx.coroutines.launch
 import com.hitrocker.game2048.viewmodel.GameEvent
 import com.hitrocker.game2048.viewmodel.GameUiState
 import com.hitrocker.game2048.viewmodel.GameViewModel
@@ -343,6 +352,20 @@ private fun BoardWithOverlays(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val highContrast = GameTheme.colors.highContrastTiles
+    val onShare: () -> Unit = {
+        val result = ShareResult(
+            tiles = uiState.tiles,
+            rows = uiState.rows,
+            cols = uiState.cols,
+            score = uiState.score,
+            moves = uiState.moveCount,
+            won = uiState.hasWon
+        )
+        scope.launch { shareResult(context, result, highContrast) }
+    }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         GameBoard(
             tiles = uiState.tiles,
@@ -363,7 +386,8 @@ private fun BoardWithOverlays(
                 title = stringResource(R.string.game_over_title),
                 message = stringResource(R.string.game_over_message),
                 buttonText = stringResource(R.string.restart_button),
-                onButtonClick = onRestart
+                onButtonClick = onRestart,
+                onShare = onShare
             )
         }
 
@@ -377,7 +401,8 @@ private fun BoardWithOverlays(
                 title = stringResource(R.string.win_title),
                 message = stringResource(R.string.win_message, uiState.winTarget),
                 buttonText = stringResource(R.string.keep_going_button),
-                onButtonClick = onContinue
+                onButtonClick = onContinue,
+                onShare = onShare
             )
         }
     }
@@ -389,7 +414,8 @@ private fun GameOverlay(
     title: String,
     message: String,
     buttonText: String,
-    onButtonClick: () -> Unit
+    onButtonClick: () -> Unit,
+    onShare: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -403,7 +429,17 @@ private fun GameOverlay(
             Spacer(Modifier.height(8.dp))
             Text(message, color = Color.White, fontSize = 16.sp)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onButtonClick) { Text(buttonText) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = onShare,
+                    border = BorderStroke(1.dp, Color.White),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                    Text(stringResource(R.string.share_button))
+                }
+                Button(onClick = onButtonClick) { Text(buttonText) }
+            }
         }
     }
 }

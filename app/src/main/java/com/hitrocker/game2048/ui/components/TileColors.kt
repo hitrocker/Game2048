@@ -36,22 +36,23 @@ import com.hitrocker.game2048.ui.theme.TileTextLight
  */
 @Composable
 @ReadOnlyComposable
-fun tileBackgroundColor(value: Int): Color {
-    val highContrast = LocalGameColors.current.highContrastTiles
-    return when (value) {
-        2 -> Tile2
-        4 -> Tile4
-        8 -> Tile8
-        16 -> Tile16
-        32 -> if (highContrast) ContrastTile32 else Tile32
-        64 -> if (highContrast) ContrastTile64 else Tile64
-        128 -> Tile128
-        256 -> Tile256
-        512 -> if (highContrast) ContrastTile512 else Tile512
-        1024 -> if (highContrast) ContrastTile1024 else Tile1024
-        2048 -> if (highContrast) ContrastTile2048 else Tile2048
-        else -> TileSuper // Any value beyond 2048, reached by continuing to play after winning.
-    }
+fun tileBackgroundColor(value: Int): Color =
+    tileBackgroundColor(value, LocalGameColors.current.highContrastTiles)
+
+/** Non-Compose form of [tileBackgroundColor], also used to draw the share image. */
+fun tileBackgroundColor(value: Int, highContrast: Boolean): Color = when (value) {
+    2 -> Tile2
+    4 -> Tile4
+    8 -> Tile8
+    16 -> Tile16
+    32 -> if (highContrast) ContrastTile32 else Tile32
+    64 -> if (highContrast) ContrastTile64 else Tile64
+    128 -> Tile128
+    256 -> Tile256
+    512 -> if (highContrast) ContrastTile512 else Tile512
+    1024 -> if (highContrast) ContrastTile1024 else Tile1024
+    2048 -> if (highContrast) ContrastTile2048 else Tile2048
+    else -> TileSuper // Any value beyond 2048, reached by continuing to play after winning.
 }
 
 /**
@@ -60,8 +61,12 @@ fun tileBackgroundColor(value: Int): Color {
  */
 @Composable
 @ReadOnlyComposable
-fun tileTextColor(value: Int): Color {
-    if (!LocalGameColors.current.highContrastTiles) {
+fun tileTextColor(value: Int): Color =
+    tileTextColor(value, LocalGameColors.current.highContrastTiles)
+
+/** Non-Compose form of [tileTextColor], also used to draw the share image. */
+fun tileTextColor(value: Int, highContrast: Boolean): Color {
+    if (!highContrast) {
         return if (value <= 4) TileNumberDark else TileTextLight
     }
     return when (value) {
