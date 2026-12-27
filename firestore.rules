@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Security rules for the 2048 global leaderboards.
+//
+// Layout: leaderboards/{size}/entries/{uid}, one document per player per board size, holding
+// { name, bestScore, updatedAt }. See LeaderboardRepository.kt.
+//
+// Deploy: paste this file into Firebase console -> Firestore Database -> Rules and click Publish,
+// or run `firebase deploy --only firestore:rules` with the Firebase CLI.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /leaderboards/{size}/entries/{uid} {
+
+      // Board sizes the app actually offers (GridSize.kt). Labels use the "×" sign.
+      function isKnownSize() {
+        return size in ['3×3', '4×4', '5×5', '6×6', '3×4', '3×5', '4×6', '5×7'];
+      }
+
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // Shape of every stored entry: exactly these fields, sensible types and ranges, and a
+      // server-set timestamp so clients can't backdate or forge it.
+      function isValidEntry(data) {
+        return data.keys().hasOnly(['name', 'bestScore', 'updatedAt'])
+          && data.keys().hasAll(['name', 'bestScore', 'updatedAt'])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 20
+          && data.bestScore is int
+          && data.bestScore > 0
+          && data.bestScore <= 2000000000
+          && data.updatedAt == request.time;
+      }
+
+      // Anyone can read the leaderboards.
+      allow read: if isKnownSize();
+
+      // A player can only create their own entry, for a real board size.
+      allow create: if isKnownSize() && isOwner() && isValidEntry(request.resource.data);
+
+      // A player can only change their own entry, and the score can never go down
+      // (keeping the same score is allowed so the display name can be updated).
+      allow update: if isKnownSize() && isOwner()
+        && isValidEntry(request.resource.data)
+        && request.resource.data.bestScore >= resource.data.bestScore;
+
+      // A player can remove their own entries (account deletion).
+      allow delete: if isOwner();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
