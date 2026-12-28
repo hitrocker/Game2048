@@ -4,9 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import com.google.android.play.core.review.ReviewManagerFactory
-import com.google.android.play.core.ktx.launchReview
-import com.google.android.play.core.ktx.requestReview
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import kotlinx.coroutines.tasks.await
 
 /**
  * Shows Google Play's in-app rating sheet. Play decides whether it actually appears (it has its
@@ -17,8 +16,8 @@ suspend fun requestPlayReview(context: Context) {
     val activity = context.findActivity() ?: return
     try {
         val manager = ReviewManagerFactory.create(activity)
-        val reviewInfo = manager.requestReview()
-        manager.launchReview(activity, reviewInfo)
+        val reviewInfo = manager.requestReviewFlow().await()
+        manager.launchReviewFlow(activity, reviewInfo).await()
     } catch (e: Exception) {
         // No Play Store, offline, or quota reached: never worth interrupting the game over.
         FirebaseCrashlytics.getInstance().log("In-app review unavailable: ${e.message}")
