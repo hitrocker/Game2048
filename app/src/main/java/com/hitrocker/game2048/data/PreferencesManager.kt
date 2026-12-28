@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hitrocker.game2048.game.GridSize
@@ -33,6 +34,23 @@ data class SavedGame(
 ) {
     /** True if at least one cell is occupied (otherwise there is nothing worth restoring). */
     val hasTiles: Boolean = grid.any { row -> row.any { it != 0 } }
+}
+
+/**
+ * Lifetime statistics for one board size. A game counts once it's finished: when the player starts
+ * the next game of that size (after a Game Over, or by abandoning it with New Game). Counting at
+ * that point, rather than at Game Over, means undoing a losing move can't count a game twice.
+ */
+data class SizeStats(
+    val size: GridSize,
+    val gamesPlayed: Int,
+    val gamesWon: Int,
+    val bestTile: Int,
+    val totalScore: Long,
+    val bestScore: Int
+) {
+    val winRate: Float get() = if (gamesPlayed == 0) 0f else gamesWon.toFloat() / gamesPlayed
+    val averageScore: Int get() = if (gamesPlayed == 0) 0 else (totalScore / gamesPlayed).toInt()
 }
 
 /**
@@ -79,6 +97,15 @@ class PreferencesManager(private val context: Context) {
     private fun savedMoveCountKey(size: GridSize) = intPreferencesKey("move_count_${size.label}")
     private fun savedUndosUsedKey(size: GridSize) = intPreferencesKey("undos_used_${size.label}")
 
+    // Lifetime statistics, per size (see SizeStats).
+    private fun statsPlayedKey(size: GridSize) = intPreferencesKey("stats_played_${size.label}")
+    private fun statsWonKey(size: GridSize) = intPreferencesKey("stats_won_${size.label}")
+    private fun statsBestTileKey(size: GridSize) = intPreferencesKey("stats_best_tile_${size.label}")
+    private fun statsTotalScoreKey(size: GridSize) = longPreferencesKey("stats_total_score_${size.label}")
+
+    // When the app last asked Play to show the rating prompt (epoch millis).
+    private val reviewLastAskedKey = longPreferencesKey("review_last_asked")
+
     /**
      * Emits the persisted best score for [size], defaulting to 0. The default size additionally
      * falls back to the pre-multi-size global record so old saves carry over once.
@@ -107,6 +134,47 @@ class PreferencesManager(private val context: Context) {
                 ?: (if (size == GridSize.default) preferences[legacyBestScoreKey] else null)
                 ?: 0
         }
+    }
+
+    /** Lifetime statistics for every board size, in [GridSize] order (sizes never played included). */
+    val statsFlow: Flow<List<SizeStats>> = context.dataStore.data.map { preferences ->
+        GridSize.entries.map { size ->
+            SizeStats(
+                size = size,
+                gamesPlayed = preferences[statsPlayedKey(size)] ?: 0,
+                gamesWon = preferences[statsWonKey(size)] ?: 0,
+                bestTile = preferences[statsBestTileKey(size)] ?: 0,
+                totalScore = preferences[statsTotalScoreKey(size)] ?: 0L,
+                bestScore = preferences[bestScoreKey(size)]
+                    ?: (if (size == GridSize.default) preferences[legacyBestScoreKey] else null)
+                    ?: 0
+            )
+        }
+    }
+
+    /** Adds one finished game of [size] to its statistics, in a single atomic write. */
+    suspend fun recordFinishedGame(size: GridSize, score: Int, won: Boolean, bestTile: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[statsPlayedKey(size)] = (preferences[statsPlayedKey(size)] ?: 0) + 1
+            if (won) preferences[statsWonKey(size)] = (preferences[statsWonKey(size)] ?: 0) + 1
+            preferences[statsBestTileKey(size)] =
+                maxOf(preferences[statsBestTileKey(size)] ?: 0, bestTile)
+            preferences[statsTotalScoreKey(size)] =
+                (preferences[statsTotalScoreKey(size)] ?: 0L) + score
+        }
+    }
+
+    /** Games finished across every size, used to hold the rating prompt back for new players. */
+    suspend fun totalGamesPlayed(): Int {
+        val preferences = context.dataStore.data.first()
+        return GridSize.entries.sumOf { preferences[statsPlayedKey(it)] ?: 0 }
+    }
+
+    /** When the rating prompt was last requested (0 if never). */
+    suspend fun reviewLastAsked(): Long = context.dataStore.data.first()[reviewLastAskedKey] ?: 0L
+
+    suspend fun setReviewLastAsked(timeMillis: Long) {
+        context.dataStore.edit { it[reviewLastAskedKey] = timeMillis }
     }
 
     /** The display name the player wants on the leaderboard (empty until they set one). */
@@ -310,6 +378,10 @@ class PreferencesManager(private val context: Context) {
                 preferences.remove(savedContinueKey(size))
                 preferences.remove(savedMoveCountKey(size))
                 preferences.remove(savedUndosUsedKey(size))
+                preferences.remove(statsPlayedKey(size))
+                preferences.remove(statsWonKey(size))
+                preferences.remove(statsBestTileKey(size))
+                preferences.remove(statsTotalScoreKey(size))
             }
             preferences.remove(legacyBestScoreKey)
             preferences.remove(legacyBoardKey)

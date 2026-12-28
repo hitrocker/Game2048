@@ -104,6 +104,9 @@ class GameViewModel(
     // persisted); null when there's nothing to undo.
     private var undoSnapshot: UndoSnapshot? = null
 
+    // True once the current game has beaten the previous best score (used for the rating prompt).
+    private var beatBestThisGame = false
+
     private data class UndoSnapshot(
         val board: Board,
         val score: Int,
@@ -151,6 +154,7 @@ class GameViewModel(
         gridSize = size
         board = GameEngine.fromValues(savedGame.grid)
         undoSnapshot = null
+        beatBestThisGame = false
         val best = preferencesManager.bestScoreFlow(size).first()
         preferencesManager.setSelectedSize(size)
         _uiState.update {
@@ -174,9 +178,11 @@ class GameViewModel(
 
     /** Resets to a fresh game of [size], persisting it as the selected size. Best score is kept. */
     fun startNewGame(size: GridSize = gridSize) {
+        recordFinishedGameIfAny(size)
         gridSize = size
         board = GameEngine.newGame(size.rows, size.cols)
         undoSnapshot = null
+        beatBestThisGame = false
         _uiState.update { current ->
             current.copy(
                 tiles = board.tiles,
@@ -196,6 +202,37 @@ class GameViewModel(
         viewModelScope.launch { preferencesManager.setSelectedSize(size) }
         loadBestScoreFor(size)
         persistGameState()
+    }
+
+    /**
+     * Counts the game being replaced in the statistics, if it's a real game of the same size. A
+     * different [nextSize] means the player is switching sizes, and the current game stays saved
+     * and resumable, so it isn't finished.
+     */
+    private fun recordFinishedGameIfAny(nextSize: GridSize) {
+        val state = _uiState.value
+        if (nextSize != gridSize || state.moveCount == 0 || state.tiles.isEmpty()) return
+        val size = gridSize
+        val bestTile = state.tiles.maxOf { it.value }
+        viewModelScope.launch {
+            preferencesManager.recordFinishedGame(size, state.score, state.hasWon, bestTile)
+        }
+    }
+
+    /**
+     * Asks the UI to show the Play rating prompt after a win or a game that set a new best, if the
+     * player has finished enough games and hasn't been asked recently.
+     */
+    private fun maybeRequestReview() {
+        viewModelScope.launch {
+            // The game that just ended isn't counted until the next one starts, hence the + 1.
+            if (preferencesManager.totalGamesPlayed() + 1 < REVIEW_MIN_GAMES) return@launch
+            val now = System.currentTimeMillis()
+            val cooldown = REVIEW_COOLDOWN_DAYS * 24 * 60 * 60 * 1000
+            if (now - preferencesManager.reviewLastAsked() < cooldown) return@launch
+            preferencesManager.setReviewLastAsked(now)
+            _events.tryEmit(GameEvent.REQUEST_REVIEW)
+        }
     }
 
     private fun loadBestScoreFor(size: GridSize) {
@@ -230,6 +267,9 @@ class GameViewModel(
 
         val newScore = state.score + moveResult.scoreGained
         val newBestScore = maxOf(newScore, state.bestScore)
+        // Whether this game has beaten the best score that stood when it started (tracked on the
+        // first move that does so, so later moves in the same game still count as a new best).
+        if (newScore > state.bestScore && state.bestScore > 0) beatBestThisGame = true
         if (newBestScore > state.bestScore) {
             persistBestScore(newBestScore)
             submitToLeaderboard(newBestScore)
@@ -258,6 +298,7 @@ class GameViewModel(
         if (moveResult.scoreGained > 0) _events.tryEmit(GameEvent.MERGE)
         if (!alreadyWon && hasWon) _events.tryEmit(GameEvent.WIN)
         if (isGameOver) _events.tryEmit(GameEvent.GAME_OVER)
+        if ((!alreadyWon && hasWon) || (isGameOver && beatBestThisGame)) maybeRequestReview()
 
         persistGameState()
     }
