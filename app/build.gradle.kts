@@ -117,7 +117,7 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
 
     // Google Play in-app review (the rating sheet shown after a win or a new best).
-    implementation("com.google.android.play:review-ktx:2.0.2")
+    implementation("com.google.android.play:review:2.0.2")
     // Lets us await() Play services Tasks inside coroutines.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
