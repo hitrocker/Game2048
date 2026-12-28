@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -71,6 +72,7 @@ import kotlin.random.Random
 fun HomeScreen(
     onPlay: (GridSize) -> Unit,
     onOpenLeaderboard: () -> Unit,
+    onOpenStats: () -> Unit,
     viewModel: HomeViewModel,
     accountName: String,
     isSignedIn: Boolean,
@@ -117,11 +119,26 @@ fun HomeScreen(
             .padding(20.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Always-visible help affordance so players can re-open the rules any time.
+            // Top corner: statistics, and an always-visible help button to re-open the rules.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(BoardBackground.copy(alpha = 0.5f))
+                        .clickable(onClick = onOpenStats),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.BarChart,
+                        contentDescription = stringResource(R.string.stats_label),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .size(44.dp)

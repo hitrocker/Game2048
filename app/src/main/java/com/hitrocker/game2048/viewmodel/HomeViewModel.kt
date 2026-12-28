@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.hitrocker.game2048.data.PreferencesManager
+import com.hitrocker.game2048.data.SizeStats
 import com.hitrocker.game2048.game.GridSize
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,10 @@ import kotlinx.coroutines.launch
  * so the UI gets a stable, lifecycle-aware snapshot and never recomposes from a cold Flow.
  */
 class HomeViewModel(private val preferencesManager: PreferencesManager) : ViewModel() {
+
+    /** Lifetime statistics per board size, shown on the Statistics screen. */
+    val stats: StateFlow<List<SizeStats>> = preferencesManager.statsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The board size currently highlighted in the picker. */
     val selectedSize: StateFlow<GridSize> = preferencesManager.selectedSizeFlow

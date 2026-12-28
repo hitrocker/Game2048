@@ -17,5 +17,18 @@ enum class GameEvent {
     WIN,
 
     /** The board filled up with no moves left. */
-    GAME_OVER
+    GAME_OVER,
+
+    /**
+     * A good moment to ask for a Play rating: the player just won, or just finished a game with a
+     * new best. Emitted at most once every [REVIEW_COOLDOWN_DAYS] days, and only for players who
+     * have finished a few games; Play applies its own limits on top.
+     */
+    REQUEST_REVIEW
 }
+
+/** Minimum days between two rating prompts from this app. */
+const val REVIEW_COOLDOWN_DAYS = 60L
+
+/** Finished games a player needs before the app ever asks for a rating. */
+const val REVIEW_MIN_GAMES = 3

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.hitrocker.game2048.R
 import com.hitrocker.game2048.feedback.HapticManager
 import com.hitrocker.game2048.feedback.SoundManager
+import com.hitrocker.game2048.feedback.requestPlayReview
 import com.hitrocker.game2048.ui.components.GameBoard
 import com.hitrocker.game2048.ui.components.ScoreCard
 import com.hitrocker.game2048.ui.components.SettingsSheet
@@ -66,6 +67,7 @@ import com.hitrocker.game2048.share.ShareResult
 import com.hitrocker.game2048.share.shareResult
 import com.hitrocker.game2048.ui.theme.GameTheme
 import com.hitrocker.game2048.ui.theme.TileTextDark
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.hitrocker.game2048.viewmodel.GameEvent
 import com.hitrocker.game2048.viewmodel.GameUiState
@@ -132,6 +134,11 @@ fun GameScreen(
                 GameEvent.GAME_OVER -> {
                     soundManager.gameOver()
                     haptics.gameOver()
+                }
+                // Give the win / game-over overlay a moment on screen before Play's sheet slides up.
+                GameEvent.REQUEST_REVIEW -> launch {
+                    delay(1_500)
+                    requestPlayReview(context)
                 }
             }
         }

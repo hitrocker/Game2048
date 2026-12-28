@@ -50,6 +50,7 @@ import com.hitrocker.game2048.ui.screens.AuthScreen
 import com.hitrocker.game2048.ui.screens.GameScreen
 import com.hitrocker.game2048.ui.screens.HomeScreen
 import com.hitrocker.game2048.ui.screens.LeaderboardScreen
+import com.hitrocker.game2048.ui.screens.StatsScreen
 import com.hitrocker.game2048.ui.theme.DangerRed
 import com.hitrocker.game2048.ui.theme.AppearanceSettings
 import com.hitrocker.game2048.ui.theme.Game2048Theme
@@ -69,6 +70,7 @@ private object Routes {
     const val GAME = "game"
     const val LEADERBOARD = "leaderboard"
     const val AUTH = "auth"
+    const val STATS = "stats"
 }
 
 class MainActivity : ComponentActivity() {
@@ -209,6 +211,7 @@ private fun Game2048App(
                             navController.navigate(Routes.GAME)
                         },
                         onOpenLeaderboard = { navController.navigate(Routes.LEADERBOARD) },
+                        onOpenStats = { navController.navigate(Routes.STATS) },
                         viewModel = homeViewModel,
                         accountName = accountName,
                         isSignedIn = authState.signedIn,
@@ -233,6 +236,12 @@ private fun Game2048App(
                         viewModel = leaderboardViewModel,
                         onBack = { navController.popBackStack() },
                         onSignIn = { navController.navigate(Routes.AUTH) }
+                    )
+                }
+                composable(Routes.STATS) {
+                    StatsScreen(
+                        viewModel = homeViewModel,
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 composable(Routes.AUTH) {

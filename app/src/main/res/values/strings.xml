@@ -38,4 +38,16 @@
     <string name="share_card_final">Final board</string>
     <string name="share_card_summary">%1$s · %2$s · best tile %3$d · %4$d moves</string>
     <string name="share_card_footer">Can you beat it? Get 2048 on Google Play</string>
+
+    <!-- Statistics -->
+    <string name="stats_label">Statistics</string>
+    <string name="stats_subtitle">Finished games, on this device</string>
+    <string name="stats_all_sizes">All sizes</string>
+    <string name="stats_games">Games</string>
+    <string name="stats_wins">Wins</string>
+    <string name="stats_win_rate">Win rate</string>
+    <string name="stats_best_tile">Best tile</string>
+    <string name="stats_average">Average</string>
+    <string name="stats_best_score">Best</string>
+    <string name="stats_empty">Finish a game to see your statistics here.</string>
 </resources>
